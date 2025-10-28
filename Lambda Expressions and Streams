@@ -1,0 +1,112 @@
+import java.util.*;
+import java.util.stream.*;
+import java.util.Comparator;
+
+record Employee(String name, int age, double salary) {}
+record Student(String name, double marks) {}
+record Product(String name, double price, String category) {}
+
+public class LambdaStreamWorkshop {
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        while (true) {
+            System.out.println("\n===== JAVA LAMBDA & STREAM OPERATIONS =====");
+            System.out.println("1. Sort Employees");
+            System.out.println("2. Filter & Sort Students");
+            System.out.println("3. Process Product Dataset");
+            System.out.println("4. Exit");
+            System.out.print("Enter your choice: ");
+            int ch = sc.nextInt();
+
+            switch (ch) {
+                case 1 -> sortEmployees();
+                case 2 -> filterStudents();
+                case 3 -> processProducts();
+                case 4 -> {
+                    System.out.println("Exiting...");
+                    sc.close();
+                    return;
+                }
+                default -> System.out.println("Invalid choice! Try again.");
+            }
+        }
+    }
+
+    private static void sortEmployees() {
+        List<Employee> employees = List.of(
+            new Employee("Alice", 30, 60000),
+            new Employee("Bob", 25, 55000),
+            new Employee("Charlie", 35, 70000),
+            new Employee("David", 28, 65000)
+        );
+
+        System.out.println("\nSort by Name:");
+        employees.stream()
+                 .sorted(Comparator.comparing(Employee::name))
+                 .forEach(System.out::println);
+
+        System.out.println("\nSort by Age:");
+        employees.stream()
+                 .sorted(Comparator.comparingInt(Employee::age))
+                 .forEach(System.out::println);
+
+        System.out.println("\nSort by Salary (Descending):");
+        employees.stream()
+                 .sorted(Comparator.comparingDouble(Employee::salary).reversed())
+                 .forEach(System.out::println);
+    }
+
+    private static void filterStudents() {
+        List<Student> students = List.of(
+            new Student("Ravi", 82),
+            new Student("Anjali", 73),
+            new Student("Neha", 90),
+            new Student("Karan", 65),
+            new Student("Simran", 78)
+        );
+
+        List<String> topStudents = students.parallelStream()
+                .filter(s -> s.marks() > 75)
+                .sorted(Comparator.comparingDouble(Student::marks))
+                .map(Student::name)
+                .toList();
+
+        System.out.println("\nStudents scoring above 75%, sorted by marks:");
+        topStudents.forEach(System.out::println);
+    }
+
+    private static void processProducts() {
+        List<Product> products = List.of(
+            new Product("Laptop", 80000, "Electronics"),
+            new Product("Headphones", 2500, "Electronics"),
+            new Product("Shirt", 1200, "Clothing"),
+            new Product("Jeans", 1800, "Clothing"),
+            new Product("Milk", 60, "Groceries"),
+            new Product("Bread", 40, "Groceries"),
+            new Product("Smartphone", 45000, "Electronics")
+        );
+
+        System.out.println("\nGroup Products by Category:");
+        Map<String, List<Product>> grouped = products.stream()
+                .collect(Collectors.groupingBy(Product::category));
+        grouped.forEach((cat, list) -> System.out.println(cat + ": " + list));
+
+        System.out.println("\nMost Expensive Product in Each Category:");
+        Map<String, Product> maxProducts = products.stream()
+                .collect(Collectors.groupingBy(
+                        Product::category,
+                        Collectors.collectingAndThen(
+                                Collectors.maxBy(Comparator.comparingDouble(Product::price)),
+                                Optional::get
+                        )
+                ));
+        maxProducts.forEach((cat, prod) -> System.out.println(cat + " -> " + prod));
+
+        double avgPrice = products.parallelStream()
+                .mapToDouble(Product::price)
+                .average()
+                .orElse(0);
+        System.out.println("\nAverage Price of All Products: " + avgPrice);
+    }
+}
